@@ -1,0 +1,50 @@
+﻿@model ModosViewModel
+@{
+    ViewData["Title"] = "Modos";
+}
+
+
+<div class="card-body p-4 p-md-5 text-center">
+    <div class="mb-5">
+        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 fs-3">️</div>
+        <h1 class="h3 fw-bold mb-2">Modos de Predicción</h1>
+        <p class="text-muted small">Selecciona el modo que deseas utilizar para calcular la predicción de consumo
+            eléctrico.</p>
+    </div>
+
+    @if (Model.Guardado)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            Modo de predicción guardado correctamente: <strong>@(Model.Opciones.FirstOrDefault(o => o.Valor == Model.ModoSeleccionado)?.Nombre)</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card-body">
+        <form asp-controller="Modos" asp-action="Index" method="post">
+            <div class="mb-4">
+                <label asp-for="ModoSeleccionado" class="form-label fw-semibold">
+                    <i class="bi bi-list-check me-1"></i>Selecciona el modo de predicción:
+                </label>
+                <select asp-for="ModoSeleccionado" class="form-select form-select-lg text-center">
+                    @foreach (var opcion in Model.Opciones)
+                    {
+                        <option value="@opcion.Valor" selected="@(Model.ModoSeleccionado == opcion.Valor ? "selected" : null)">
+                            @opcion.Nombre
+                        </option>
+                    }
+                </select>
+                <span asp-validation-for="ModoSeleccionado" class="text-danger small"></span>
+            </div>
+            <div class="pt-4">
+                <button type="submit" class="btn btn-dark">
+                    Guardar
+                </button>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="bi bi-house me-1"></i>Ir al Home
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
