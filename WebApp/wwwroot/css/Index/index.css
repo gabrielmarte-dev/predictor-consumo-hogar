@@ -1,0 +1,4 @@
+.opcity-placeholder::placeholder {
+    color: gray !important;
+    opacity: 0.5 !important;
+}
