@@ -1,0 +1,295 @@
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Predictor de Consumo";
+}
+
+<div class="card-body p-4 p-md-5 text-center">
+
+    <div class="mb-4">
+        <h1 class="h3 fw-bold mb-2">Predictor de Consumo</h1>
+        <p class="text-muted small mx-auto">
+            Ingresa el historial de los últimos 12 meses.<br>
+            Formato: <code class="text-black bg-light px-2 py-1 rounded border">YYYY-MM-DD, 150.35</code>
+        </p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorGeneral))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@Model.ErrorGeneral
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div id="error-message" class="alert alert-danger d-none py-2 px-3 small fw-medium mb-4" role="alert"></div>
+
+    <form asp-controller="Home" asp-action="Index" method="post" class="d-flex flex-column align-items-center">
+        <div class="w-100 mb-4 position-relative">
+            <textarea name="DatosTextarea" rows="8"
+                      class="form-control form-control-sm textarea-custom font-monospace text-center p-4 opcity-placeholder"
+                      placeholder="2025-01-01, 320&#10;2025-02-01, 310&#10;..." required></textarea>
+        </div>
+
+        <div class="mb-4 small text-muted mt-2">
+            Modo actual: <span id="current-mode-display" class="fw-bold"><strong>@Model.NombreModoActual</strong></span>
+        </div>
+
+        <button type="submit" class="btn btn-dark">
+            Calcular Predicción
+        </button>
+    </form>
+
+    @* Resultados *@
+    @if (Model.TieneResultado)
+    {
+        <hr class="my-4" />
+        <h3 class="fw-bold text-success text-center mb-3">
+            Resultado de la Predicción
+        </h3>
+
+        @if (Model.ResultadoSMA != null)
+        {
+            <div class="card shadow border-success mb-4">
+                <div class="card-header bg-success text-white fw-bold">
+                    <i class="bi bi-graph-up me-2"></i>Promedio Móvil Simple (SMA)
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="stat-card text-center p-3 border rounded bg-light">
+                                <div class="text-muted small">Promedio Calculado</div>
+                                <div class="fs-3 fw-bold text-primary">@Model.ResultadoSMA.PromedioCalculado kWh
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card text-center p-3 border rounded bg-light">
+                                <div class="text-muted small">Consumo Estimado Siguiente Mes</div>
+                                <div class="fs-3 fw-bold text-success">@Model.ResultadoSMA.ConsumoEstimadoSiguienteMes kWh
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div
+                                class="stat-card text-center p-3 border rounded @(Model.ResultadoSMA.Tendencia == "Alcista" ? "bg-danger text-white" : Model.ResultadoSMA.Tendencia == "Bajista" ? "bg-success text-white" : "bg-secondary text-white")">
+                                <div class="small opacity-75">Tendencia</div>
+                                <div class="fs-3 fw-bold">
+                                    @if (Model.ResultadoSMA.Tendencia == "Alcista")
+                                    {
+                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>
+                                    }
+                                    else if (Model.ResultadoSMA.Tendencia == "Bajista")
+                                    {
+                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-dash-circle-fill me-1"></i>
+                                    }
+                                    @Model.ResultadoSMA.Tendencia
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (Model.ResultadoRegresionLineal != null)
+        {
+            <div class="card shadow border-primary mb-4">
+                <div class="card-header bg-primary text-white fw-bold">
+                    <i class="bi bi-graph-up-arrow me-2"></i>Regresión Lineal
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="stat-card text-center p-3 border rounded bg-light">
+                                <div class="text-muted small">Consumo Estimado Mes 13</div>
+                                <div class="fs-3 fw-bold text-primary">@Model.ResultadoRegresionLineal.ConsumoEstimadoMes13 kWh
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card text-center p-3 border rounded bg-light">
+                                <div class="text-muted small">Pendiente (m)</div>
+                                <div class="fs-3 fw-bold text-info">@Model.ResultadoRegresionLineal.Pendiente</div>
+                                <div class="small text-muted">kWh / mes</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div
+                                class="stat-card text-center p-3 border rounded @(Model.ResultadoRegresionLineal.Tendencia == "Alcista" ? "bg-danger text-white" : Model.ResultadoRegresionLineal.Tendencia == "Bajista" ? "bg-success text-white" : "bg-secondary text-white")">
+                                <div class="small opacity-75">Tendencia</div>
+                                <div class="fs-3 fw-bold">
+                                    @if (Model.ResultadoRegresionLineal.Tendencia == "Alcista")
+                                    {
+                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>
+                                    }
+                                    else if (Model.ResultadoRegresionLineal.Tendencia == "Bajista")
+                                    {
+                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-dash-circle-fill me-1"></i>
+                                    }
+                                    @Model.ResultadoRegresionLineal.Tendencia
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (Model.ResultadoVariacionPorcentual != null)
+        {
+            <div class="card shadow border-warning mb-4">
+                <div class="card-header bg-warning text-dark fw-bold">
+                    <i class="bi bi-percent me-2"></i>Variación Porcentual
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive mb-3">
+                        <table class="table table-bordered table-hover table-sm align-middle">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Mes</th>
+                                    <th>Fecha</th>
+                                    <th>Consumo (kWh)</th>
+                                    <th>Variación</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var v in Model.ResultadoVariacionPorcentual.Variaciones)
+                                {
+                                    <tr>
+                                        <td><span class="badge bg-secondary">@v.NumeroMes</span></td>
+                                        <td>@v.Fecha.ToString("yyyy-MM-dd")</td>
+                                        <td>@v.Consumo kWh</td>
+                                        <td>
+                                            @if (!v.EsCalculable)
+                                            {
+                                                <span class="text-muted fst-italic">n/a</span>
+                                            }
+                                            else
+                                            {
+                                                var pct = v.VariacionPorcentual!.Value;
+                                                var cls = pct > 0 ? "text-danger" : pct < 0 ? "text-success" : "text-secondary";
+                                                var ico = pct > 0 ? "bi-arrow-up" : pct < 0 ? "bi-arrow-down" : "bi-dash";
+                                                <span class="fw-bold @cls">
+                                                    <i class="bi @ico me-1"></i>@pct.ToString("F2")%
+                                                </span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="stat-card text-center p-3 border rounded bg-light">
+                                <div class="text-muted small">Promedio de Variación</div>
+                                <div class="fs-3 fw-bold text-warning">
+                                    @Model.ResultadoVariacionPorcentual.PromedioVariacion.ToString("F2")%
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="stat-card text-center p-3 border rounded bg-warning text-dark">
+                                <div class="small fw-bold">Tendencia General</div>
+                                <div class="fs-5 fw-bold mt-1">@Model.ResultadoVariacionPorcentual.Tendencia</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (Model.ResultadoDeteccionTendencia != null)
+        {
+            var r = Model.ResultadoDeteccionTendencia;
+            int total = r.MesesQueSubieron + r.MesesQueBajaron + r.MesesEstables;
+            <div class="card shadow border-info mb-4">
+                <div class="card-header bg-info text-white fw-bold">
+                    <i class="bi bi-activity me-2"></i>Detección de Tendencia
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3">
+                            <div class="stat-card text-center p-3 border rounded bg-danger text-white">
+                                <div class="small opacity-75">Meses que Subieron</div>
+                                <div class="display-5 fw-bold">@r.MesesQueSubieron</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card text-center p-3 border rounded bg-success text-white">
+                                <div class="small opacity-75">Meses que Bajaron</div>
+                                <div class="display-5 fw-bold">@r.MesesQueBajaron</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card text-center p-3 border rounded bg-secondary text-white">
+                                <div class="small opacity-75">Meses Estables</div>
+                                <div class="display-5 fw-bold">@r.MesesEstables</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div
+                                class="stat-card text-center p-3 border rounded @(r.TendenciaGeneral == "Alcista" ? "bg-danger text-white" : r.TendenciaGeneral == "Bajista" ? "bg-success text-white" : "bg-secondary text-white")">
+                                <div class="small opacity-75">Tendencia General</div>
+                                <div class="fs-3 fw-bold">
+                                    @if (r.TendenciaGeneral == "Alcista")
+                                    {
+                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>
+                                    }
+                                    else if (r.TendenciaGeneral == "Bajista")
+                                    {
+                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-dash-circle-fill me-1"></i>
+                                    }
+                                    @r.TendenciaGeneral
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    @if (total > 0)
+                    {
+                        <div class="progress" style="height: 25px;">
+                            @if (r.MesesQueSubieron > 0)
+                            {
+                                <div class="progress-bar bg-danger"
+                                     style="width: @((r.MesesQueSubieron * 100.0 / total).ToString("F0"))%">
+                                    @r.MesesQueSubieron ↑
+                                </div>
+                            }
+                            @if (r.MesesEstables > 0)
+                            {
+                                <div class="progress-bar bg-secondary"
+                                     style="width: @((r.MesesEstables * 100.0 / total).ToString("F0"))%">
+                                    @r.MesesEstables →
+                                </div>
+                            }
+                            @if (r.MesesQueBajaron > 0)
+                            {
+                                <div class="progress-bar bg-success"
+                                     style="width: @((r.MesesQueBajaron * 100.0 / total).ToString("F0"))%">
+                                    @r.MesesQueBajaron ↓
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/Index/index.css">
+}
